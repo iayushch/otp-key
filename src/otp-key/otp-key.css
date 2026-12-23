@@ -1,0 +1,433 @@
+/*
+ * OTP Key: visual layer. GSAP tweens numeric CSS variables on the root:
+ *   --fuse 0→1  boxes turn from solid inputs into the glass chambers of the lock
+ *   --ok   0→1  green (unlocked)        --err 0→1  red (wrong code)
+ *   --cut  1→0  per box: the flash when its digit cuts a notch
+ * No CSS keyframes or transitions: all motion is GSAP or Motion.
+ */
+.sl-okey {
+  --fuse: 0;
+  --ok: 0;
+  --err: 0;
+  --green: #22c55e;
+  --red: #ef4444;
+
+  --card-top: #ffffff;
+  --card-bottom: #f5f6f9;
+  --card-ring: rgba(17, 17, 34, 0.06);
+  --ink: #0b0b12;
+  --ink-2: #5d5f6d;
+  --ink-3: #9a9caa;
+  --slot-bg: #f3f4f8;
+  --slot-border: #e1e3ea;
+  --glass: rgba(255, 255, 255, 0.18);
+  --glass-line: rgba(130, 140, 160, 0.38);
+  --ok-tint: rgba(34, 197, 94, 0.14);
+  --err-tint: rgba(239, 68, 68, 0.14);
+  --guide: rgba(90, 96, 120, 0.4);
+  --chip-bg: rgba(17, 17, 34, 0.045);
+
+  position: relative;
+  width: 400px;
+  font-family: var(--font-text);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.sl-okey[data-theme='dark'] {
+  --card-top: #24242a;
+  --card-bottom: #18181c;
+  --card-ring: rgba(255, 255, 255, 0.075);
+  --ink: #f5f5f7;
+  --ink-2: #a1a1ab;
+  --ink-3: #6e6e78;
+  --slot-bg: #121215;
+  --slot-border: #34343c;
+  --glass: rgba(255, 255, 255, 0.045);
+  --glass-line: rgba(255, 255, 255, 0.14);
+  --ok-tint: rgba(34, 197, 94, 0.16);
+  --err-tint: rgba(239, 68, 68, 0.16);
+  --guide: rgba(255, 255, 255, 0.22);
+  --chip-bg: rgba(255, 255, 255, 0.06);
+}
+
+/* --- message banner ------------------------------------------------------- */
+.sl-okey__lane {
+  position: relative;
+  height: 92px;
+}
+.sl-okey__banner {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 12px 11px 11px;
+  border-radius: 22px;
+  text-align: left;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(18px) saturate(1.6);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.6) inset,
+    0 0 0 1px rgba(17, 17, 34, 0.05),
+    0 12px 32px -12px rgba(20, 24, 60, 0.35);
+  cursor: pointer;
+}
+.sl-okey[data-theme='dark'] .sl-okey__banner {
+  background: rgba(44, 44, 50, 0.72);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.09) inset,
+    0 14px 36px -12px rgba(0, 0, 0, 0.7);
+}
+.sl-okey__banner-from {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ink-2);
+  text-transform: uppercase;
+}
+.sl-okey__banner-time {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.sl-okey__banner-text {
+  display: block;
+  margin-top: 2px;
+  font-size: 14.5px;
+  line-height: 19px;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.sl-okey__banner-code {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.sl-okey__banner-fill {
+  flex-shrink: 0;
+  align-self: center;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent);
+  box-shadow: 0 6px 14px -6px var(--accent);
+}
+.sl-okey__flyer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--ink);
+  text-shadow:
+    0 0 10px color-mix(in srgb, var(--accent) 85%, transparent),
+    0 6px 16px color-mix(in srgb, var(--accent) 60%, transparent);
+  will-change: transform;
+}
+
+/* --- card ----------------------------------------------------------------- */
+.sl-okey__card {
+  position: relative;
+  width: 380px;
+  margin: 0 auto;
+  padding: 24px 20px 20px;
+  border-radius: 34px;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--card-top) 0%, var(--card-bottom) 100%);
+  box-shadow:
+    0 0 0 1px var(--card-ring),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 1px 2px rgba(20, 20, 50, 0.04),
+    0 10px 20px -8px rgba(20, 24, 60, 0.1),
+    0 40px 70px -26px rgba(24, 34, 90, 0.32),
+    0 0 calc(var(--ok) * 90px) calc(var(--ok) * 4px) color-mix(in srgb, var(--green) calc(var(--ok) * 40%), transparent),
+    0 0 calc(var(--err) * 70px) calc(var(--err) * 2px) color-mix(in srgb, var(--red) calc(var(--err) * 30%), transparent);
+}
+.sl-okey[data-theme='dark'] .sl-okey__card {
+  box-shadow:
+    0 0 0 1px var(--card-ring),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 1px 2px rgba(0, 0, 0, 0.4),
+    0 14px 28px -10px rgba(0, 0, 0, 0.55),
+    0 50px 90px -30px rgba(0, 0, 0, 0.8),
+    0 0 calc(var(--ok) * 90px) calc(var(--ok) * 4px) color-mix(in srgb, var(--green) calc(var(--ok) * 42%), transparent),
+    0 0 calc(var(--err) * 70px) calc(var(--err) * 2px) color-mix(in srgb, var(--red) calc(var(--err) * 32%), transparent);
+}
+.sl-okey__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px 5px 9px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--ink-2);
+  background: var(--chip-bg);
+  box-shadow: inset 0 0 0 1px var(--card-ring);
+}
+.sl-okey__title {
+  font-family: var(--font-display);
+  font-size: 25px;
+  line-height: 30px;
+  font-weight: 650;
+  letter-spacing: -0.022em;
+}
+.sl-okey__sub {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+  letter-spacing: -0.006em;
+}
+
+/* --- mechanism ------------------------------------------------------------ */
+.sl-okey__svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.sl-okey__guide {
+  stroke: var(--guide);
+  stroke-width: 1.5;
+}
+.sl-okey__slot {
+  --cut: 0;
+  position: absolute;
+  border-radius: 14px;
+  border: 1px solid
+    color-mix(in oklab, color-mix(in oklab, var(--slot-border), var(--red) calc(var(--err) * 70%)), transparent calc(var(--fuse) * 100%));
+  background-color: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--slot-bg), var(--glass) calc(var(--fuse) * 100%)),
+    var(--err-tint) calc(var(--err) * 100%)
+  );
+  box-shadow:
+    inset 0 1.5px 2px rgba(16, 18, 40, calc(0.08 * (1 - var(--fuse)))),
+    inset 0 -1px 0 rgba(255, 255, 255, calc(0.6 * (1 - var(--fuse)))),
+    0 0 0 calc(var(--cut) * 5px) color-mix(in srgb, var(--accent) calc(var(--cut) * 30%), transparent),
+    0 0 calc(var(--cut) * 24px) color-mix(in srgb, #ffb547 calc(var(--cut) * 50%), transparent);
+  color: color-mix(
+    in oklab,
+    color-mix(in oklab, color-mix(in oklab, var(--ink), #fff4d6 calc(var(--fuse) * 100%)), #dcfce7 calc(var(--ok) * 100%)),
+    var(--red) calc(var(--err) * 85%)
+  );
+}
+.sl-okey[data-theme='dark'] .sl-okey__slot {
+  box-shadow:
+    inset 0 1.5px 3px rgba(0, 0, 0, calc(0.55 * (1 - var(--fuse)))),
+    inset 0 -1px 0 rgba(255, 255, 255, calc(0.04 * (1 - var(--fuse)))),
+    0 0 0 calc(var(--cut) * 5px) color-mix(in srgb, var(--accent) calc(var(--cut) * 35%), transparent),
+    0 0 calc(var(--cut) * 24px) color-mix(in srgb, #ffb547 calc(var(--cut) * 55%), transparent);
+}
+.sl-okey__digit-box {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 40px;
+  height: 54px;
+}
+.sl-okey__digit {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.sl-okey__seam {
+  position: absolute;
+  width: 2px;
+  opacity: 0;
+  background: linear-gradient(180deg, transparent, #fff 20%, #fff 80%, transparent);
+  box-shadow: 0 0 10px 2px color-mix(in srgb, var(--accent) 70%, transparent);
+  pointer-events: none;
+}
+/* glass over the lock window: reflections + a warm glow when it opens */
+.sl-okey__frame {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(118deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.05) 22%, rgba(255, 255, 255, 0) 23%, rgba(255, 255, 255, 0) 58%, rgba(255, 255, 255, 0.07) 59%, rgba(255, 255, 255, 0) 72%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 18%);
+  box-shadow:
+    inset 0 3px 8px rgba(0, 0, 0, 0.55),
+    inset 0 -1px 0 rgba(255, 236, 190, 0.25),
+    inset 0 0 calc(var(--ok) * 40px) color-mix(in srgb, #4ade80 calc(var(--ok) * 60%), transparent),
+    inset 0 0 calc(var(--err) * 30px) color-mix(in srgb, var(--red) calc(var(--err) * 50%), transparent);
+}
+.sl-okey__input {
+  position: absolute;
+  left: 0;
+  width: 280px;
+  opacity: 0;
+  border: 0;
+  outline: none;
+  color: transparent;
+  background: transparent;
+  caret-color: transparent;
+  font-size: 16px;
+}
+.sl-okey__cut-glow {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(255, 196, 92, 0.75) 22%, rgba(255, 138, 61, 0.25) 50%, rgba(255, 138, 61, 0) 70%);
+  mix-blend-mode: screen;
+}
+.sl-okey:not([data-theme='dark']) .sl-okey__cut-glow {
+  mix-blend-mode: normal;
+}
+.sl-okey__spark {
+  --c: #ffb547;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 9px;
+  height: 2.2px;
+  border-radius: 2px;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, var(--c) 45%, #fff);
+  box-shadow: 0 0 6px var(--c);
+  transform-origin: 50% 50%;
+}
+/* --- verified (after the lock breaks) -------------------------------------- */
+.sl-okey__verified {
+  /* centred on the card, the group (seal 168 + gap + pill 44) centred between the subtitle and the status line */
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-top: 6px;
+  opacity: 0;
+  pointer-events: none;
+}
+.sl-okey__seal {
+  position: relative;
+  flex: none;
+  width: 168px;
+  height: 168px;
+}
+.sl-okey__seal > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.sl-okey__seal-ring {
+  position: absolute;
+  inset: 22px;
+  border-radius: 50%;
+  opacity: 0;
+  border: 3px solid #4ade80;
+  box-shadow: 0 0 22px rgba(74, 222, 128, 0.55), inset 0 0 12px rgba(74, 222, 128, 0.35);
+}
+.sl-okey__seal-dot {
+  position: absolute;
+  left: 79px;
+  top: 79px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #86efac 45%, #22c55e 100%);
+  box-shadow: 0 0 10px rgba(74, 222, 128, 0.8);
+}
+.sl-okey__verified-pill {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 26px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  color: #15803d;
+  background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px rgba(34, 197, 94, 0.35),
+    0 10px 24px -10px rgba(34, 197, 94, 0.7);
+}
+.sl-okey[data-theme='dark'] .sl-okey__verified-pill {
+  color: #86efac;
+  background: linear-gradient(180deg, rgba(34, 197, 94, 0.2) 0%, rgba(34, 197, 94, 0.1) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 0 1px rgba(74, 222, 128, 0.4),
+    0 12px 28px -10px rgba(34, 197, 94, 0.6);
+}
+
+/* --- status + action ------------------------------------------------------ */
+.sl-okey__status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.sl-okey__status--err {
+  color: color-mix(in oklab, var(--red) 80%, var(--ink));
+}
+.sl-okey__btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 52px;
+  margin-top: 14px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+}
+.sl-okey__btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 55%);
+  pointer-events: none;
+}
+.sl-okey__resend {
+  margin-top: 12px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.sl-okey__resend button {
+  font-weight: 600;
+  color: var(--accent);
+}
+.sl-okey__resend button:disabled {
+  opacity: 0.45;
+}
